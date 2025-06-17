@@ -2,15 +2,14 @@ package com.video.compression.app.exception;
 
 import org.springframework.http.HttpStatus;
 
-public class EmptyRequestException extends RuntimeException {
+public class ActiveJobNotFoundException extends RuntimeException {
     private final HttpStatus status;
-
-    public EmptyRequestException(String message, HttpStatus status) {
+    public ActiveJobNotFoundException(String message, HttpStatus status) {
         super(message);
         this.status = status;
     }
 
-    private HttpStatus getStatus() {
+    public HttpStatus getStatus() {
         return status;
     }
 }

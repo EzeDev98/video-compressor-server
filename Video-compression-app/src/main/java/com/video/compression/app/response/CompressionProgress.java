@@ -13,5 +13,5 @@ public class CompressionProgress {
     private String filename;
     private double progress;
     private String message;
-    private String estimatedTime;
+    private String jobId;
 }

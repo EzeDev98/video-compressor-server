@@ -8,6 +8,5 @@ import java.util.concurrent.CompletableFuture;
 
 public interface VideoService {
 
-    CompletableFuture<SuccessResponse> compressVideoAsync(MultipartFile file, String originalFilename);
-    SuccessResponse compressVideo(MultipartFile file, String originalFilename) throws IOException, InterruptedException;
+    CompletableFuture<SuccessResponse> compressVideoAsync(MultipartFile file, String originalFilename, String jobId);
 }
