@@ -30,18 +30,21 @@ public class CompressionProgressTracker {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     if (line.startsWith("out_time=")) {
-                        double currentTime = parseTimeToSeconds(line.replace("out_time=", "").trim());
+                        double currentTime = parseTimeToSeconds
+                                (line.replace("out_time=", "").trim());
                         double percent = Math.min((currentTime / totalDuration) * 100, 99.9);
                         progress.set(percent);
                         logger.debug("Compression progress: {}%", String.format("%.1f", percent));
 
                         // Send progress update
-                        CompressionProgress progressUpdate = new CompressionProgress(filename, percent, "Compressing...", jobId);
+                        CompressionProgress progressUpdate =
+                                new CompressionProgress(filename, percent, "Compressing...", jobId);
                         webSocketService.sendProgressUpdate(progressUpdate);
                     }
                 }
                 // Send completion message
-                CompressionProgress progressUpdate = new CompressionProgress(filename, 100.0, "Compression complete", jobId);
+                CompressionProgress progressUpdate = new CompressionProgress
+                        (filename, 100.0, "Compression complete", jobId);
                 webSocketService.sendProgressUpdate(progressUpdate);
             } catch (IOException e) {
                 logger.warn("Error reading FFmpeg output", e);

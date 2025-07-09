@@ -16,7 +16,7 @@ public class ValidatorService {
             throw new IllegalArgumentException("Invalid file type: " + contentType);
         }
         if (file.getSize() > 2L * 1024 * 1024 * 1024) {
-            throw new IllegalArgumentException("File size exceeds maximum limit of 2GB");
+            throw new IllegalArgumentException("File size exceeds maximum limit of 3GB");
         }
     }
 

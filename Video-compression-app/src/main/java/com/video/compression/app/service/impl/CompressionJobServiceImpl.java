@@ -28,7 +28,8 @@ public class CompressionJobServiceImpl implements CompressionJobService {
     @Override
     public SuccessResponse registerJob(String jobId, Process process) {
         activeJobs.put(jobId, process);
-        return new SuccessResponse("Registered", "Job with ID " + jobId + " registered successfully");
+        return new SuccessResponse("Registered", "Job with ID " +
+                jobId + " registered successfully");
     }
 
     @Override
@@ -43,7 +44,8 @@ public class CompressionJobServiceImpl implements CompressionJobService {
 
         activeJobs.remove(jobId);
 
-        CompressionProgress progressUpdate = new CompressionProgress("SYSTEM", 0, "Compression cancelled", jobId);
+        CompressionProgress progressUpdate = new CompressionProgress
+                ("SYSTEM", 0, "Compression cancelled", jobId);
         webSocketService.sendProgressUpdate(progressUpdate);
         return new SuccessResponse("Cancelled", "Compression job cancelled successfully");
     }

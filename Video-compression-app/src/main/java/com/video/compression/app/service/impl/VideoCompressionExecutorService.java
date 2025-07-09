@@ -56,7 +56,8 @@ public class VideoCompressionExecutorService {
             jobService.registerJob(jobId, process);
 
             AtomicReference<Double> progress = new AtomicReference<>(0.0);
-            Thread progressTracker = compressionProgressTracker.trackCompressionProgress(process, totalDuration, progress, originalFilename, jobId);
+            Thread progressTracker = compressionProgressTracker.trackCompressionProgress(process,
+                    totalDuration, progress, originalFilename, jobId);
 
             waitForCompressionCompletion(process);
             progressTracker.join();
