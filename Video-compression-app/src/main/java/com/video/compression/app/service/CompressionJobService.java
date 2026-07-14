@@ -1,10 +1,9 @@
 package com.video.compression.app.service;
 
-import com.video.compression.app.response.SuccessResponse;
+import com.video.compression.app.dto.JobStatusResponse;
 
 public interface CompressionJobService {
-
-    SuccessResponse registerJob(String jobId, Process process);
-    SuccessResponse cancelJob(String jobId);
+    JobStatusResponse registerJob(String jobId, Process process);
+    JobStatusResponse cancelJob(String jobId);
     void cleanupJob(String jobId);
 }

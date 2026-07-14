@@ -12,7 +12,6 @@ public class WebSocketController {
     public WebSocketController(WebSocketService socketService) {
         this.socketService = socketService;
     }
-
     public void sendCompressionProgress(CompressionProgress progress) {
         socketService.sendProgressUpdate(progress);
     }

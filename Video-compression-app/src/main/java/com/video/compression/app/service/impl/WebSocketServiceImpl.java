@@ -1,5 +1,6 @@
 package com.video.compression.app.service.impl;
 
+import com.video.compression.app.constant.WebSocketDestinations;
 import com.video.compression.app.response.CompressionProgress;
 import com.video.compression.app.service.WebSocketService;
 import org.slf4j.Logger;
@@ -9,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class WebSocketServiceImpl implements WebSocketService {
-    private static final Logger logger = LoggerFactory.getLogger(WebSocketServiceImpl.class);
+    private static final Logger log = LoggerFactory.getLogger(WebSocketServiceImpl.class);
 
     private final SimpMessagingTemplate messagingTemplate;
 
@@ -18,6 +19,6 @@ public class WebSocketServiceImpl implements WebSocketService {
     }
 
     public void sendProgressUpdate(CompressionProgress progress) {
-        messagingTemplate.convertAndSend("/topic/update-progress", progress);
+        messagingTemplate.convertAndSend(WebSocketDestinations.PROGRESS_TOPIC, progress);
     }
 }

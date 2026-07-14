@@ -9,11 +9,18 @@ import org.springframework.util.unit.DataSize;
 @Configuration
 public class MultipartConfig {
 
+    private final CompressionProperties compressionProperties;
+
+    public MultipartConfig(CompressionProperties compressionProperties) {
+        this.compressionProperties = compressionProperties;
+    }
+
     @Bean
     public MultipartConfigElement multipartConfigElement() {
         MultipartConfigFactory factory = new MultipartConfigFactory();
-        factory.setMaxFileSize(DataSize.ofGigabytes(2));
-        factory.setMaxRequestSize(DataSize.ofGigabytes(2));
+        DataSize maxiSze = DataSize.ofBytes(compressionProperties.getMaxFileSizeBytes());
+        factory.setMaxFileSize(maxiSze);
+        factory.setMaxRequestSize(maxiSze);
         return factory.createMultipartConfig();
     }
 }

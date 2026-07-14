@@ -1,25 +1,24 @@
 package com.video.compression.app.controller;
 
-import com.video.compression.app.response.SuccessResponse;
+import com.video.compression.app.enums.CompressionProfile;
+import com.video.compression.app.dto.CompressionSuccessResponse;
+import com.video.compression.app.dto.JobStatusResponse;
+import com.video.compression.app.exception.InvalidCompressionProfileException;
 import com.video.compression.app.service.CompressionJobService;
 import com.video.compression.app.service.VideoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
-@CrossOrigin(origins = "*")
 @RequestMapping("${app.title}")
 @RestController
 public class VideoController {
 
-    private static final Logger logger = LoggerFactory.getLogger(VideoController.class);
+    private static final Logger log = LoggerFactory.getLogger(VideoController.class);
 
     private final VideoService videoService;
     private final CompressionJobService jobService;
@@ -30,41 +29,34 @@ public class VideoController {
     }
 
     @PostMapping("/video/compress")
-    public CompletableFuture<ResponseEntity<SuccessResponse>> compressVideo(
+    public CompletableFuture<ResponseEntity<CompressionSuccessResponse>> compressVideo(
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "filename", required = false) String filename,
-            @RequestParam("jobId") String jobId) {
+            @RequestParam("jobId") String jobId,
+            @RequestParam(value = "compressionProfile", required = false) String compressionProfile) {
 
-        logger.info("Received file: {}", file.getOriginalFilename());
+        log.info("Received file: {}", file.getOriginalFilename());
         String originalFilename = filename != null ? filename : file.getOriginalFilename();
+        CompressionProfile profile = parseProfile(compressionProfile);
 
-        return videoService.compressVideoAsync(file, originalFilename, jobId)
-                .thenApply(ResponseEntity::ok)
-                .exceptionally(ex -> {
-                    // Create error response with consistent structure
-                    SuccessResponse errorResponse = new SuccessResponse();
-
-                    if (ex.getCause() instanceof IllegalArgumentException) {
-                        errorResponse.setStatus("error");
-                        errorResponse.setMessage(ex.getCause().getMessage());
-                        return ResponseEntity.badRequest().body(errorResponse);
-                    } else if (ex.getCause() instanceof IOException) {
-                        errorResponse.setStatus("error");
-                        errorResponse.setMessage("Compression failed: " + ex.getCause().getMessage());
-                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                                .body(errorResponse);
-                    }
-
-                    errorResponse.setStatus("error");
-                    errorResponse.setMessage("Unknown error occurred");
-                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                            .body(errorResponse);
-                });
+        return videoService.compressVideoAsync(file, originalFilename, jobId, profile)
+                .thenApply(ResponseEntity::ok);
     }
 
     @PostMapping("/video/cancel/{jobId}")
-    public ResponseEntity<?> cancelCompression(@PathVariable String jobId) {
-        SuccessResponse successResponse = jobService.cancelJob(jobId);
-        return ResponseEntity.ok(successResponse);
+    public ResponseEntity<JobStatusResponse> cancelCompression(@PathVariable String jobId) {
+        JobStatusResponse response = jobService.cancelJob(jobId);
+        return ResponseEntity.ok(response);
+    }
+
+    private CompressionProfile parseProfile(String rawProfile) {
+        if (rawProfile == null || rawProfile.isBlank()) {
+            return null;
+        }
+        try {
+            return CompressionProfile.valueOf(rawProfile.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new InvalidCompressionProfileException("Invalid compressionProfile: " + rawProfile);
+        }
     }
 }
