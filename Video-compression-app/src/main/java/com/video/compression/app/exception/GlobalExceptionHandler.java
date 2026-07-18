@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -32,6 +33,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInvalidCompressionProfile(InvalidCompressionProfileException ex) {
         log.warn("Invalid compression profile: {}", ex.getMessage());
         return errorResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParameter(MissingServletRequestParameterException ex) {
+        log.warn("Missing required parameter: {}", ex.getMessage());
+        return errorResponse(HttpStatus.BAD_REQUEST, "Missing required parameter: " + ex.getParameterName());
     }
 
     @ExceptionHandler(InsufficientDiskSpaceException.class)
@@ -65,9 +72,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(CompressionProfileNotConfiguredException.class)
-    public ResponseEntity<ErrorResponse> handleCompressionProfileNotConfiguredException(CompressionProfileNotConfiguredException ex) {
-        log.error("Compression strategy not found: {}", ex.getMessage());
-        return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
+    public ResponseEntity<ErrorResponse> handleCompressionProfileNotConfigured(CompressionProfileNotConfiguredException ex) {
+        log.error("Compression profile misconfiguration: {}", ex.getMessage());
+        return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Compression profile is not available");
     }
 
     @ExceptionHandler(CompressionProcessStartException.class)

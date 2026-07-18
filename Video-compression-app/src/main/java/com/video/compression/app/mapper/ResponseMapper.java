@@ -27,9 +27,9 @@ public class ResponseMapper {
             throw new ResponseMappingException("Failed to read file size while building success response for: " + outputPath, e);
         }
 
-        double ratio = (1 - (double) compressedSize / originalSize) * 100;
+        double percentage = originalSize > 0 ? (1 - (double) compressedSize / originalSize) * 100 : 0.0;
 
-        log.info("Compression successful. Original: {} MB, Compressed: {} MB ({}% reduction)", originalSize / (1024 * 1024), compressedSize / (1024 * 1024), String.format("%.1f", ratio));
-        return new CompressionSuccessResponse(ResponseStatus.COMPLETED, "Video compression successful", outputPath.toString(), originalSize, compressedSize, 100.);
+        log.info("Compression successful. Original: {} MB, Compressed: {} MB ({}% reduction)", originalSize / (1024 * 1024), compressedSize / (1024 * 1024), String.format("%.1f", percentage));
+        return new CompressionSuccessResponse(ResponseStatus.COMPLETED, "Video compression successful", outputPath.toString(), originalSize, compressedSize, percentage);
     }
 }
