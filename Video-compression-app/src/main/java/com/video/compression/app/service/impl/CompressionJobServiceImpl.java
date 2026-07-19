@@ -41,7 +41,7 @@ public class CompressionJobServiceImpl implements CompressionJobService {
         process.destroyForcibly();
         activeJobs.remove(jobId);
 
-        CompressionProgress progressUpdate = new CompressionProgress(CompressionMessages.SYSTEM_FILENAME, 0, CompressionMessages.COMPRESSION_CANCELLED, jobId);
+        CompressionProgress progressUpdate = new CompressionProgress(CompressionMessages.SYSTEM_FILENAME, 0, CompressionMessages.COMPRESSION_CANCELLED, jobId, null);
         webSocketService.sendProgressUpdate(progressUpdate);
         return new JobStatusResponse(ResponseStatus.CANCELLED, CompressionMessages.JOB_CANCELLED_SUCCESSFULLY);
     }

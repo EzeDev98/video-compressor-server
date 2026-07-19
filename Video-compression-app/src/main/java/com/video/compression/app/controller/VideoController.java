@@ -6,27 +6,32 @@ import com.video.compression.app.dto.JobStatusResponse;
 import com.video.compression.app.exception.InvalidCompressionProfileException;
 import com.video.compression.app.service.CompressionJobService;
 import com.video.compression.app.service.VideoService;
+import com.video.compression.app.storage.FileDownloadService;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.concurrent.CompletableFuture;
 
+@RequiredArgsConstructor
 @RequestMapping("${app.title}")
 @RestController
 public class VideoController {
 
     private static final Logger log = LoggerFactory.getLogger(VideoController.class);
-
+    private final FileDownloadService fileDownloadService;
     private final VideoService videoService;
     private final CompressionJobService jobService;
 
-    public VideoController(VideoService videoService, CompressionJobService jobService) {
-        this.videoService = videoService;
-        this.jobService = jobService;
-    }
 
     @PostMapping("/video/compress")
     public CompletableFuture<ResponseEntity<CompressionSuccessResponse>> compressVideo(
@@ -58,5 +63,32 @@ public class VideoController {
         } catch (IllegalArgumentException e) {
             throw new InvalidCompressionProfileException("Invalid compressionProfile: " + rawProfile);
         }
+    }
+
+    @GetMapping("/video/download/{filename}")
+    public ResponseEntity<StreamingResponseBody> downloadCompressedVideo(@PathVariable String filename) {
+        Resource resource = fileDownloadService.loadAsResource(filename);
+
+        StreamingResponseBody body = outputStream -> {
+            try (InputStream inputStream = resource.getInputStream()) {
+                inputStream.transferTo(outputStream);
+                fileDownloadService.deleteAfterDownload(filename);
+            }
+        };
+
+        long contentLength;
+        try {
+            contentLength = resource.contentLength();
+        } catch (IOException e) {
+            contentLength = -1;
+        }
+
+        ResponseEntity.BodyBuilder responseBuilder = ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        return contentLength >= 0
+                ? responseBuilder.contentLength(contentLength).body(body)
+                : responseBuilder.body(body);
     }
 }

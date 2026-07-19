@@ -29,7 +29,9 @@ public class ResponseMapper {
 
         double percentage = originalSize > 0 ? (1 - (double) compressedSize / originalSize) * 100 : 0.0;
 
+        String downloadUrl = "/video/download/" + outputPath.getFileName().toString();
+
         log.info("Compression successful. Original: {} MB, Compressed: {} MB ({}% reduction)", originalSize / (1024 * 1024), compressedSize / (1024 * 1024), String.format("%.1f", percentage));
-        return new CompressionSuccessResponse(ResponseStatus.COMPLETED, "Video compression successful", outputPath.toString(), originalSize, compressedSize, percentage);
+        return new CompressionSuccessResponse(ResponseStatus.COMPLETED, "Video compression successful", outputPath.toString(), originalSize, compressedSize, percentage, downloadUrl);
     }
 }

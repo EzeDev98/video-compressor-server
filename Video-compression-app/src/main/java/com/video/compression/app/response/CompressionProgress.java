@@ -14,4 +14,5 @@ public class CompressionProgress {
     private double progress;
     private String message;
     private String jobId;
+    private String downloadUrl;
 }

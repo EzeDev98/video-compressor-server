@@ -45,7 +45,8 @@ class VideoServiceImplTest {
 
     @Test
     void shouldCompleteFutureWithResponseWhenExecutorSucceeds() throws Exception {
-        CompressionSuccessResponse expected = new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "path", 100, 50, 50.0);
+        CompressionSuccessResponse expected = new CompressionSuccessResponse(
+                ResponseStatus.COMPLETED, "ok", "path", 100, 50, 50.0, "/video/download/path");
         when(executorService.compressVideo(multipartFile, "video.mp4", "job-1", CompressionProfile.SMALLER_FILE)).thenReturn(expected);
         CompletableFuture<CompressionSuccessResponse> future = videoService.compressVideoAsync(multipartFile, "video.mp4", "job-1", CompressionProfile.SMALLER_FILE);
         assertEquals(expected, future.get());
@@ -53,14 +54,16 @@ class VideoServiceImplTest {
 
     @Test
     void shouldUseCallerSpecifiedProfileWhenOneIsProvided() throws Exception {
-        when(executorService.compressVideo(any(), any(), any(), eq(CompressionProfile.FASTER_UPLOAD))).thenReturn(new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "path", 1, 1, 1.0));
+        when(executorService.compressVideo(any(), any(), any(), eq(CompressionProfile.FASTER_UPLOAD)))
+                .thenReturn(new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "path", 1, 1, 1.0, "/video/download/path"));
         videoService.compressVideoAsync(multipartFile, "video.mp4", "job-1", CompressionProfile.FASTER_UPLOAD).get();
         verify(executorService).compressVideo(multipartFile, "video.mp4", "job-1", CompressionProfile.FASTER_UPLOAD);
     }
 
     @Test
     void shouldFallBackToConfiguredDefaultProfileWhenNoneIsProvided() throws Exception {
-        when(executorService.compressVideo(any(), any(), any(), eq(CompressionProfile.KEEP_QUALITY))).thenReturn(new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "path", 1, 1, 1.0));
+        when(executorService.compressVideo(any(), any(), any(), eq(CompressionProfile.KEEP_QUALITY)))
+                .thenReturn(new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "path", 1, 1, 1.0, "/video/download/path"));
         videoService.compressVideoAsync(multipartFile, "video.mp4", "job-1", null).get();
         verify(executorService).compressVideo(multipartFile, "video.mp4", "job-1", CompressionProfile.KEEP_QUALITY);
     }

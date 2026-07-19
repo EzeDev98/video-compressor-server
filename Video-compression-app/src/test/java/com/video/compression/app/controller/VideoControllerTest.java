@@ -44,7 +44,7 @@ class VideoControllerTest {
 
     @Test
     void shouldReturnCompressionSuccessResponseWhenRequestSucceeds() throws Exception {
-        CompressionSuccessResponse response = new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "/out/video.mp4", 1000, 500, 50.0);
+        CompressionSuccessResponse response = new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "/out/video.mp4", 1000, 500, 50.0, "/video/download/path");
         when(videoService.compressVideoAsync(any(), eq("video.mp4"), eq("job-1"), eq(CompressionProfile.SMALLER_FILE))).thenReturn(CompletableFuture.completedFuture(response));
 
         MvcResult mvcResult = mockMvc.perform(multipart("/api/v1/video/compress").file(videoFile)
@@ -75,7 +75,7 @@ class VideoControllerTest {
     @Test
     void shouldPassNullProfileToServiceWhenNotProvided() throws Exception {
         CompressionSuccessResponse response =
-                new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "/out/video.mp4", 1000, 500, 50.0);
+                new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "/out/video.mp4", 1000, 500, 50.0, "/video/download/path");
         when(videoService.compressVideoAsync(any(), any(), any(), eq(null)))
                 .thenReturn(CompletableFuture.completedFuture(response));
 

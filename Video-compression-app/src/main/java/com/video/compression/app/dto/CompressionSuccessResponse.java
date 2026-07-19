@@ -17,4 +17,5 @@ public class CompressionSuccessResponse {
     private long originalFileSize;
     private long compressedSize;
     private double percentage;
+    private String downloadUrl;
 }

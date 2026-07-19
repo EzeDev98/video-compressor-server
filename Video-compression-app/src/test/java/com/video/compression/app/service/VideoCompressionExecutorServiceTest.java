@@ -97,7 +97,7 @@ class VideoCompressionExecutorServiceTest {
         givenHappyPathUpToProcessStart();
         when(mockProcess.waitFor(60L, TimeUnit.MINUTES)).thenReturn(true);
         when(mockProcess.exitValue()).thenReturn(0);
-        CompressionSuccessResponse expectedResponse = new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", outputPath.toString(), 500, 200, 60.0);
+        CompressionSuccessResponse expectedResponse = new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", outputPath.toString(), 500, 200, 60.0, "/video/download/path");
         when(mapper.createSuccessResponse(tempInputPath, outputPath)).thenReturn(expectedResponse);
 
         CompressionSuccessResponse result = executorService.compressVideo(multipartFile, "video.mp4", "job-1", CompressionProfile.KEEP_QUALITY);
@@ -112,7 +112,7 @@ class VideoCompressionExecutorServiceTest {
         givenHappyPathUpToProcessStart();
         when(mockProcess.waitFor(60L, TimeUnit.MINUTES)).thenReturn(true);
         when(mockProcess.exitValue()).thenReturn(0);
-        when(mapper.createSuccessResponse(any(), any())).thenReturn(new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "x", 1, 1, 1.0));
+        when(mapper.createSuccessResponse(any(), any())).thenReturn(new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "x", 1, 1, 1.0, "/video/download/path"));
 
         executorService.compressVideo(multipartFile, "video.mp4", "job-1", CompressionProfile.KEEP_QUALITY);
 
@@ -147,7 +147,7 @@ class VideoCompressionExecutorServiceTest {
         givenHappyPathUpToProcessStart();
         when(mockProcess.waitFor(60L, TimeUnit.MINUTES)).thenReturn(true);
         when(mockProcess.exitValue()).thenReturn(0);
-        when(mapper.createSuccessResponse(any(), any())).thenReturn(new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "x", 1, 1, 1.0));
+        when(mapper.createSuccessResponse(any(), any())).thenReturn(new CompressionSuccessResponse(ResponseStatus.COMPLETED, "ok", "x", 1, 1, 1.0, "/video/download/path"));
 
         executorService.compressVideo(multipartFile, "video.mp4", "job-1", CompressionProfile.KEEP_QUALITY);
 

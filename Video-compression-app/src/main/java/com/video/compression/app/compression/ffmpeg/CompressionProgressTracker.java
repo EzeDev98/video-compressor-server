@@ -35,11 +35,11 @@ public class CompressionProgressTracker {
                         progress.set(percent);
                         log.debug("Compression progress: {}%", String.format("%.1f", percent));
 
-                        CompressionProgress progressUpdate = new CompressionProgress(filename, percent, CompressionMessages.COMPRESSING, jobId);
+                        CompressionProgress progressUpdate = new CompressionProgress(filename, percent, CompressionMessages.COMPRESSING, jobId, null);
                         webSocketService.sendProgressUpdate(progressUpdate);
                     }
                 }
-                CompressionProgress progressUpdate = new CompressionProgress(filename, 100.0, CompressionMessages.COMPRESSION_COMPLETE, jobId);
+                CompressionProgress progressUpdate = new CompressionProgress(filename, 100.0, CompressionMessages.COMPRESSION_COMPLETE, jobId, null);
                 webSocketService.sendProgressUpdate(progressUpdate);
             } catch (IOException e) {
                 log.warn("Error reading FFmpeg output", e);

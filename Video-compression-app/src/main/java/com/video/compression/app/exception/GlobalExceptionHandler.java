@@ -99,6 +99,18 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
     }
 
+    @ExceptionHandler(DownloadFileNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleDownloadFileNotFound(DownloadFileNotFoundException ex) {
+        log.warn("Download file not found: {}", ex.getMessage());
+        return errorResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidDownloadRequestException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidDownloadRequest(InvalidDownloadRequestException ex) {
+        log.warn("Invalid download request: {}", ex.getMessage());
+        return errorResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(CompletionException.class)
     public ResponseEntity<ErrorResponse> handleCompletionException(CompletionException ex) {
         Throwable cause = ex.getCause();
