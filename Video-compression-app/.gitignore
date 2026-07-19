@@ -31,3 +31,17 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# Environment-specific local overrides (if you ever add one)
+application-local.properties
