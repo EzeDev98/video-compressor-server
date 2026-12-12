@@ -33,4 +33,4 @@ COPY --from=build /app/target/*.jar app.jar
 # see application.properties' server.port=${PORT:5050}.
 EXPOSE 5050
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xss512k", "-jar", "app.jar"]
