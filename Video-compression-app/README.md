@@ -53,6 +53,7 @@ The backend owns all compression knowledge — the client never sends FFmpeg par
 - FFmpeg-based compression with three selectable, independently-tuned profiles
 - Live compression progress over WebSocket (STOMP/SockJS), parsed from FFmpeg's own progress stream
 - Cancellable in-flight compression jobs, with real OS process termination
+- Wake-up and readiness endpoints, so the client can handle a cold start on free hosting
 - Structured, consistent JSON error responses across every failure mode — no leaked stack traces, no ambiguous generic errors
 - Centralized, typed configuration via a single `@ConfigurationProperties` class — no scattered `@Value` fields or magic numbers
 - Extensible compression profile system — a new profile requires adding one class, not modifying existing code (Open/Closed Principle)
@@ -106,7 +107,7 @@ The design follows a layered structure with a strict single-responsibility split
 ```
 src/main/java/com/video/compression/app/
 ├── config/              # CorsConfig, WebSocketConfig, MultipartConfig, CompressionProperties
-├── controller/          # VideoController, WebSocketController
+├── controller/          # VideoController, ReadyController, WebSocketController
 ├── service/             # VideoService, CompressionJobService (interfaces)
 ├── service/impl/        # VideoServiceImpl, CompressionJobServiceImpl, VideoCompressionExecutorService
 ├── compression/ffmpeg/  # FfmpegCommandBuilder, FfmpegProcessRunner, VideoDurationProbe,
@@ -196,6 +197,31 @@ Multipart form request.
 ```json
 { "status": "ERROR", "message": "Job not found or already completed" }
 ```
+
+### `GET /keep-alive`
+
+Returns `200 OK` with the plain text `OK` and touches nothing else. The client calls it the moment the app opens, purely to start a sleeping server waking up.
+
+### `GET /ready`
+
+The readiness check the client polls while the server wakes up. The two checks run side by side, each with a short timeout.
+
+**Ready — `200 OK`**
+```json
+{ "status": "UP", "services": { "storage": "UP", "ffmpeg": "UP" } }
+```
+
+**Not ready — `503 Service Unavailable`**
+```json
+{ "status": "DOWN", "services": { "storage": "UP", "ffmpeg": "DOWN" } }
+```
+
+| Service | Passes when |
+|---|---|
+| `storage` | The output folder exists, or can be created, and is writable |
+| `ffmpeg` | `ffmpeg -version` starts and exits cleanly. Once it has passed, it is not run again |
+
+Neither endpoint is scheduled. Both run only when something calls them.
 
 ## WebSocket — Real-Time Progress
 
@@ -313,20 +339,34 @@ java -jar target/Video-compression-app-0.0.1-SNAPSHOT.jar
 
 ## Deployment
 
-This service is deployed on [Render](https://render.com/) as a Docker or native Java web service.
+This service is deployed on [Render](https://render.com/) as a free Docker web service, built from the `Dockerfile` in this folder.
+
+| Render setting | Value |
+|---|---|
+| Runtime | Docker |
+| Root Directory | `Video-compression-app` |
+| Health Check Path | `/api/v1/keep-alive` |
+
+| Environment variable | Purpose |
+|---|---|
+| `PORT` | Set by Render and read by `server.port` |
+| `CORS_ALLOWED_ORIGIN` | The deployed client's origin, with no trailing slash |
+| `COMPRESSION_OUTPUT_FOLDER` | A writable folder; `/tmp/compressed-videos` on Render |
+| `COMPRESSION_THREADS`, `COMPRESSION_TIMEOUT_MINUTES`, `COMPRESSION_MAX_FILE_SIZE_BYTES`, `COMPRESSION_DEFAULT_PROFILE` | Optional overrides of the defaults in `application.properties` |
+
+**Cold starts.** A free Render service is put to sleep after about 15 minutes without traffic, and the next request waits for the container and the JVM to start. Nothing on the server pings itself to stay awake. Instead the client calls `GET /keep-alive` as soon as it opens, polls `GET /ready` until it answers 200, and repeats that check every 4 minutes while the app is on screen. The Dockerfile starts the JVM with `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Xss512k` to shorten start-up on the small instance. The heap is left at its default share because FFmpeg runs as a separate process in the same 512 MB container.
 
 **Requirements for a working deployment:**
 - **FFmpeg and FFprobe must be present in the deploy environment.** Render's standard Java runtime does not include them by default — a Docker deployment with FFmpeg installed in the image (e.g. via `apt-get install ffmpeg` in a Debian-based base image) is the most reliable path.
 - **`compression.output-folder` must point at a writable, persistent-enough directory** for the deploy environment. Render's filesystem is ephemeral on most plans — compressed files should be treated as temporary and downloaded/relocated promptly, not relied upon to persist across deploys or restarts.
 - **`app.cors.allowed-origin`** must be updated to the deployed client's real origin — `localhost` values only work for local development.
-- **Environment-specific configuration** (port, output folder, CORS origin) should be externalized via environment variables rather than hardcoded in `application.properties`, using Spring's standard `${ENV_VAR:default}` placeholder syntax — this is listed as outstanding work in the next section, not yet done as of this document.
+- **Environment-specific configuration** (port, output folder, CORS origin) is read from environment variables through Spring placeholders in `application.properties`, each with a default for local development.
 
 ## Known Limitations & Production Notes
 
 Documented honestly, not hidden — these are real, open items worth addressing before or shortly after a production deploy:
 
-- **`compression.output-folder` is currently a hardcoded absolute path** in `application.properties`, tied to a specific local machine. This needs externalizing to an environment variable before deployment.
-- **No environment-variable externalization yet** for port, CORS origin, or output folder — currently all hardcoded in `application.properties`. Necessary for a real multi-environment (local / staging / production) setup.
+- **Free-tier memory.** The Render free instance has 512 MB shared by the JVM and FFmpeg, so large videos can be slow or can end the container. Lower `COMPRESSION_MAX_FILE_SIZE_BYTES` to refuse files the instance cannot handle.
 - **`KEEP_QUALITY` can produce output larger than the input** for already-efficient source video, since CRF-based encoding targets a quality level, not a size ceiling. Documented and handled gracefully on the client side (correctly labeled "X% larger than original" rather than a misleading negative percentage); a true fix would mean probing source bitrate and capping output via `-maxrate`/`-bufsize`, not yet implemented.
 - **`FfmpegProcessRunner` and `VideoDurationProbe` have no automated test coverage** — they require a real FFmpeg installation to test meaningfully; covering them would mean adding a genuine integration test suite, distinct from the unit test suite that exists today.
 - **No authentication or rate limiting** on the compression endpoint — anyone who can reach the deployed URL can submit compression jobs. Worth adding before any public-facing deployment beyond personal/portfolio use.
@@ -334,7 +374,6 @@ Documented honestly, not hidden — these are real, open items worth addressing 
 
 ## Future Improvements
 
-- Environment-variable based configuration for all deployment-specific values
 - Real bitrate-capping for `KEEP_QUALITY` to prevent output-larger-than-input cases
 - Integration test suite covering real FFmpeg invocation
 - Authentication and per-client rate limiting
